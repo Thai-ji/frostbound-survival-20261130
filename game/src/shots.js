@@ -17,13 +17,39 @@ function place(game, id, x, y) {
   return b;
 }
 
+// Nudge a staged wolf onto open snow so no canopy ever swallows it.
+function openSpot(game, x, y) {
+  let best = { x, y };
+  let bestD = -1;
+  for (let i = 0; i < 30; i++) {
+    const a = i * 2.399963;
+    const r = i === 0 ? 0 : 24 + i * 8;
+    const px = x + Math.cos(a) * r;
+    const py = y + Math.sin(a) * r * 0.75;
+    let d = 1e9;
+    for (const n of game.world.resources) {
+      if (!n.alive || n.type === "berry" || n.type === "branch") continue;
+      const dd = Math.hypot(n.x - px, n.y - py);
+      if (dd < d) d = dd;
+    }
+    if (d > bestD) {
+      bestD = d;
+      best = { x: px, y: py };
+    }
+    if (d > 120) break;
+  }
+  return best;
+}
+
 function wolfAt(game, x, y, face, state) {
-  const w = new Wolf(x, y, false, game.rng);
+  const spot = openSpot(game, x, y);
+  const w = new Wolf(spot.x, spot.y, false, game.rng);
   w.spawnT = 0;
   w.face = face;
   w.state = state || "stalk";
   w.speedNow = 0;
   w.barT = 0;
+  w.scale = 1.35;
   game.wolves.push(w);
   return w;
 }
@@ -76,9 +102,9 @@ export function applyShot(game, mode) {
     place(game, "tower", 1420, 880);
 
     // one on the rim of the fire light, one half framed out on the right edge, one below left
-    wolfAt(game, 1564, 934, -1, "stalk");
-    wolfAt(game, 1884, 736, -1, "circle");
-    wolfAt(game, 1124, 1128, 1, "stalk");
+    wolfAt(game, 1566, 900, -1, "stalk");
+    wolfAt(game, 1874, 800, -1, "circle");
+    wolfAt(game, 1120, 1130, 1, "stalk");
 
     game.night = 2;
     game.phase = "night";
@@ -117,56 +143,54 @@ export function applyShot(game, mode) {
   if (mode === "day") {
     clearField(game);
     const p = game.player;
+    const tx = 1500;
+    const ty = 960;
 
-    const tree = game.world.resources.find(
-      (n) => n.type === "tree" && n.alive && Math.abs(n.x - 1280) < 300 && Math.abs(n.y - 900) < 240
-    ) || game.world.resources.find((n) => n.type === "tree" && n.alive);
+    // put a real tree where the shot needs it, and take two others down to stumps
+    const alive = game.world.resources.filter((n) => n.type === "tree" && n.alive);
+    const hero = alive[0];
+    if (hero) {
+      hero.x = tx;
+      hero.y = ty;
+      hero.hp = Math.max(1, hero.maxHp - 1);
+      hero.hitT = 0.9;
+      hero.scale = 1.15;
+    }
+    const stumps = [
+      { x: tx + 132, y: ty + 96 },
+      { x: tx - 150, y: ty + 128 },
+    ];
+    stumps.forEach((want, i) => {
+      const n = alive[i + 1];
+      if (n) {
+        n.x = want.x;
+        n.y = want.y;
+        n.alive = false;
+        n.scale = 1.05;
+      }
+    });
 
-    const tx = tree ? tree.x : 1420;
-    const ty = tree ? tree.y : 900;
+    // loose wood around the stump
+    game.world.resources
+      .filter((n) => n.type === "branch")
+      .slice(0, 4)
+      .forEach((n, i) => {
+        n.x = tx + 96 + (i % 2) * 32;
+        n.y = ty + 68 + Math.floor(i / 2) * 28;
+        n.alive = true;
+        n.scale = 1.25;
+      });
 
-    // stand west of the trunk, swinging into it
-    p.x = tx - 54;
-    p.y = ty + 6;
-    p.facing = 1;
-    p.aim = -0.45;
+    // stand east of the trunk, swinging west into it
+    p.x = tx + 64;
+    p.y = ty + 8;
+    p.facing = -1;
+    p.aim = -0.4;
     p.hp = 88;
     p.hunger = 72;
     p.warmth = 84;
     p.stamina = 61;
     p.walk = 2.4;
-
-    if (tree) {
-      tree.hitT = 0.9;
-      tree.hp = Math.max(1, tree.maxHp - 1);
-    }
-
-    // two stumps and a felled trunk: this clearing has been worked
-    const dead = game.world.resources.filter((n) => n.type === "tree" && !n.alive);
-    const stumps = [
-      { x: tx + 118, y: ty + 46 },
-      { x: tx - 168, y: ty + 104 },
-    ];
-    stumps.forEach((want, i) => {
-      const n = dead[i];
-      if (n) {
-        n.x = want.x;
-        n.y = want.y;
-        n.alive = false;
-        n.scale = 1;
-      }
-    });
-
-    // loose wood on the ground near the stump
-    for (let i = 0; i < 4; i++) {
-      const n = game.world.resources.find((r) => r.type === "branch" && r.alive && Math.abs(r.x - 1280) > 200);
-      if (n) {
-        n.x = tx + 74 + (i % 2) * 34;
-        n.y = ty + 54 + i * 17;
-        n.scale = 1.2;
-        n.alive = true;
-      }
-    }
 
     game.phase = "day";
     game.phaseT = 66;
@@ -182,16 +206,16 @@ export function applyShot(game, mode) {
 
     game.decor = {
       drifts: [
-        { x: 1080, y: 1040, r: 110 },
-        { x: 1560, y: 760, r: 90 },
-        { x: 1420, y: 1120, r: 130 },
+        { x: 1120, y: 1060, r: 110 },
+        { x: 1620, y: 760, r: 90 },
+        { x: 1460, y: 1180, r: 130 },
       ],
-      prints: tracks(1160, 1120, 1330, 940, 8),
+      prints: tracks(1180, 1140, 1400, 990, 8),
     };
 
     game.goalState = [true, true, false, false, true, false, false];
     game.state = "playing";
-    snapCamera(game, p.x + 60, p.y - 40);
+    snapCamera(game, tx + 20, ty - 40);
     return;
   }
 

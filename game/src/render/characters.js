@@ -48,7 +48,6 @@ export function drawPlayer(ctx, p, time, opts = {}) {
     const off = s === -1 ? stride : -stride;
     ctx.save();
     ctx.translate(s * 6.5 + off * 0.55, 0);
-    ctx.fillStyle = s === -1 ? "#1a3purple" : "#173648";
     ctx.fillStyle = "#173648";
     rr(ctx, -5.2, legY, 10.4, 22, 5);
     ctx.fill();
@@ -264,7 +263,7 @@ function drawTool(ctx, id, f, time) {
 // ---------------------------------------------------------------------------
 export function drawWolf(ctx, w, time) {
   const f = w.face || 1;
-  const s = w.elite ? 1.55 : 1;
+  const s = (w.elite ? 1.55 : 1) * (w.scale || 1);
   const phase = w.leg;
   const moving = w.speedNow > 12;
   const bob = moving ? Math.abs(Math.sin(phase)) * 2.2 : Math.sin(time * 2 + w.id) * 0.7;
@@ -317,6 +316,12 @@ export function drawWolf(ctx, w, time) {
   ctx.beginPath();
   ctx.ellipse(-2, -20, 22, 12.5, 0, 0, Math.PI * 2);
   ctx.fill();
+  // moonlit rim along the spine, so the animal reads against dark snow
+  ctx.strokeStyle = "rgba(196,224,246,0.34)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(-2, -20, 22, 12.5, 0, Math.PI * 1.06, Math.PI * 1.94);
+  ctx.stroke();
 
   // back fur spikes
   ctx.fillStyle = dark;

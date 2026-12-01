@@ -348,21 +348,29 @@ class Game {
     if (this.shot === "day") {
       const t = this.time;
       this.player.walk += dt * 9;
-      this.player.swing = 0.5 + Math.sin(t * 6.5) * 0.5;
-      const tree = this.world.resources.find((n) => n.type === "tree" && n.alive &&
-        Math.abs(n.x - this.player.x) < 140);
-      if (tree) {
-        tree.hitT = 0.75;
+      this.player.swing = 0.42 + 0.5 * Math.sin(t * 6.5);
+      let near = null;
+      let nd = 1e9;
+      for (const n of this.world.resources) {
+        if (!n.alive || n.type !== "tree") continue;
+        const d = Math.abs(n.x - this.player.x) + Math.abs(n.y - this.player.y);
+        if (d < nd) {
+          nd = d;
+          near = n;
+        }
+      }
+      if (near && nd < 220) {
+        near.hitT = 0.8;
         this.dayChip = (this.dayChip || 0) + dt;
-        if (this.dayChip > 0.42) {
+        if (this.dayChip > 0.5) {
           this.dayChip = 0;
-          this.effects.spark(tree.x - 6, tree.y - 26, 5, "#c8a274");
-          this.effects.float(tree.x + 10, tree.y - 58, "+1 WOOD", "#dcecff", 12);
+          this.effects.spark(near.x - 4, near.y - 28, 6, "#c8a274");
+          this.effects.float(near.x + 12, near.y - 62, "+1 WOOD", "#e8f4ff", 13);
         }
       }
     }
 
-    this.updateCamera(dt);
+    if (!this.frozen) this.updateCamera(dt);
     this.updateLight();
     if (!this.frozen) this.updateGoals();
   }
