@@ -351,7 +351,15 @@ class Game {
       this.player.swing = 0.5 + Math.sin(t * 6.5) * 0.5;
       const tree = this.world.resources.find((n) => n.type === "tree" && n.alive &&
         Math.abs(n.x - this.player.x) < 140);
-      if (tree) tree.hitT = Math.max(tree.hitT, 0.05);
+      if (tree) {
+        tree.hitT = 0.75;
+        this.dayChip = (this.dayChip || 0) + dt;
+        if (this.dayChip > 0.42) {
+          this.dayChip = 0;
+          this.effects.spark(tree.x - 6, tree.y - 26, 5, "#c8a274");
+          this.effects.float(tree.x + 10, tree.y - 58, "+1 WOOD", "#dcecff", 12);
+        }
+      }
     }
 
     this.updateCamera(dt);

@@ -491,8 +491,44 @@ export function drawResource(ctx, n, t) {
   }
 }
 
+// ---------------------------------------------------------------- ground decor
+// Snow drifts and footprints staged by shots.js; absent during normal play.
+export function drawDecor(ctx, game) {
+  const d = game.decor;
+  if (!d) return;
+  for (const drift of d.drifts || []) {
+    ctx.save();
+    ctx.translate(drift.x, drift.y);
+    ctx.scale(1, 0.42);
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, drift.r);
+    g.addColorStop(0, "rgba(255,255,255,0.9)");
+    g.addColorStop(0.55, "rgba(238,248,255,0.55)");
+    g.addColorStop(1, "rgba(214,232,245,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, drift.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (const p of d.prints || []) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.a || 0);
+    ctx.fillStyle = "rgba(118,145,170,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.38)";
+    ctx.beginPath();
+    ctx.ellipse(0, -3.2, 4, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 // ---------------------------------------------------------------- scene sort
 export function drawScene(ctx, game, camX, camY, t) {
+  drawDecor(ctx, game);
   const items = [];
   for (const n of game.world.resources) {
     if (n.alive || n.type === "tree") items.push({ y: n.y, k: 0, o: n });
