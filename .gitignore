@@ -1,0 +1,7 @@
+out/
+node_modules/
+*.tar.gz
+
+.mnemon/
+PROGRESS.md
+shots/
