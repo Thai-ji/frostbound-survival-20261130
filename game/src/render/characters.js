@@ -148,7 +148,7 @@ export function drawPlayer(ctx, p, time, opts = {}) {
 
   // --- front arm + tool -------------------------------------------------
   const swing = p.swing;
-  const armA = (-0.75 + (1 - swing) * 1.95) * f;
+  const armA = (-1.35 + (1 - swing) * 2.6) * f;
   ctx.save();
   ctx.translate(f * 8, -49);
   ctx.rotate(armA);
@@ -177,25 +177,25 @@ function drawTool(ctx, id, f, time) {
   ctx.scale(f, 1);
   if (id === "axe") {
     ctx.strokeStyle = "#6b4f3a";
-    ctx.lineWidth = 3.4;
+    ctx.lineWidth = 3.6;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -22);
+    ctx.moveTo(0, 2);
+    ctx.lineTo(0, -26);
     ctx.stroke();
     ctx.fillStyle = "#9aa9b8";
     ctx.beginPath();
-    ctx.moveTo(-1, -22);
-    ctx.lineTo(10, -27);
-    ctx.lineTo(12, -18);
-    ctx.lineTo(-1, -15);
+    ctx.moveTo(-1, -27);
+    ctx.lineTo(12, -33);
+    ctx.lineTo(14, -22);
+    ctx.lineTo(-1, -18);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.5)";
     ctx.beginPath();
-    ctx.moveTo(8, -26);
-    ctx.lineTo(12, -18);
-    ctx.lineTo(9, -18);
+    ctx.moveTo(9, -31);
+    ctx.lineTo(14, -22);
+    ctx.lineTo(10, -22);
     ctx.closePath();
     ctx.fill();
   } else if (id === "pick") {

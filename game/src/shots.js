@@ -81,6 +81,8 @@ export function applyShot(game, mode) {
   game.shot = mode;
   game.screens.hide();
   game.frozen = true;
+  // the pointer reticle sits at screen centre before the first mouse move; a still shouldn't show it
+  if (game.hud && game.hud.cross) game.hud.cross.style.display = "none";
 
   if (mode === "cover") {
     clearField(game);
@@ -143,47 +145,69 @@ export function applyShot(game, mode) {
   if (mode === "day") {
     clearField(game);
     const p = game.player;
-    const tx = 1500;
-    const ty = 960;
+    const tx = 1280;
+    const ty = 940;
+    const px = tx + 46;
+    const py = ty + 10;
 
-    // put a real tree where the shot needs it, and take two others down to stumps
-    const alive = game.world.resources.filter((n) => n.type === "tree" && n.alive);
-    const hero = alive[0];
+    // The hero tree is the live tree nearest the staging spot; two others become the stumps
+    // already felled in this clearing, and every remaining tree near the frame is moved out of
+    // it — otherwise a random canopy ends up standing in front of the character.
+    const trees = game.world.resources.filter((n) => n.type === "tree" && n.alive);
+    let hero = trees[0] || null;
+    let best = 1e9;
+    for (const n of trees) {
+      const d = Math.hypot(n.x - tx, n.y - ty);
+      if (d < best) {
+        best = d;
+        hero = n;
+      }
+    }
+
+    const stumps = [
+      { x: tx + 150, y: ty + 96 },
+      { x: tx - 168, y: ty + 118 },
+    ];
+    trees
+      .filter((n) => n !== hero)
+      .slice(0, 2)
+      .forEach((n, i) => {
+        n.x = stumps[i].x;
+        n.y = stumps[i].y;
+        n.alive = false;
+        n.scale = 1.5;
+      });
+
+    for (const n of trees) {
+      if (n === hero || !n.alive) continue;
+      if (Math.hypot(n.x - tx, n.y - ty) < 300 || Math.hypot(n.x - px, n.y - py) < 300) {
+        n.x = 2380;
+        n.y = 260 + ((n.y | 0) % 7) * 52;
+      }
+    }
+
     if (hero) {
       hero.x = tx;
       hero.y = ty;
       hero.hp = Math.max(1, hero.maxHp - 1);
       hero.hitT = 0.9;
-      hero.scale = 1.15;
+      hero.scale = 1.2;
     }
-    const stumps = [
-      { x: tx + 132, y: ty + 96 },
-      { x: tx - 150, y: ty + 128 },
-    ];
-    stumps.forEach((want, i) => {
-      const n = alive[i + 1];
-      if (n) {
-        n.x = want.x;
-        n.y = want.y;
-        n.alive = false;
-        n.scale = 1.05;
-      }
-    });
 
     // loose wood around the stump
     game.world.resources
       .filter((n) => n.type === "branch")
       .slice(0, 4)
       .forEach((n, i) => {
-        n.x = tx + 96 + (i % 2) * 32;
-        n.y = ty + 68 + Math.floor(i / 2) * 28;
+        n.x = tx + 100 + (i % 2) * 32;
+        n.y = ty + 66 + Math.floor(i / 2) * 28;
         n.alive = true;
         n.scale = 1.25;
       });
 
     // stand east of the trunk, swinging west into it
-    p.x = tx + 64;
-    p.y = ty + 8;
+    p.x = px;
+    p.y = py;
     p.facing = -1;
     p.aim = -0.4;
     p.hp = 88;
@@ -215,7 +239,7 @@ export function applyShot(game, mode) {
 
     game.goalState = [true, true, false, false, true, false, false];
     game.state = "playing";
-    snapCamera(game, tx + 20, ty - 40);
+    snapCamera(game, tx + 30, ty - 30);
     return;
   }
 
@@ -228,25 +252,62 @@ export function applyShot(game, mode) {
     p.hunger = 58;
     p.warmth = 66;
     p.stamina = 80;
+    p.facing = 1;
+    p.aim = -0.15;
 
-    place(game, "campfire", 1330, 950);
-    place(game, "wall", 1190, 980);
+    // the build moment: dusk, the first structures already standing in the snow
+    place(game, "campfire", 1330, 946);
+    place(game, "wall", 1178, 986);
+    place(game, "wall", 1248, 1012);
+    place(game, "tower", 1436, 906);
+    place(game, "hut", 1100, 1040);
 
-    game.phase = "night";
+    game.phase = "day";
+    game.phaseT = 143;
     game.night = 2;
-    game.phaseT = 40;
     game.stats.nights = 1;
+    game.stats.built = 5;
+    game.stats.gathered = 34;
 
-    game.inv.counts.wood = 12;
-    game.inv.counts.stone = 7;
-    game.inv.counts.berry = 2;
-    game.inv.counts.kindling = 4;
+    game.inv.counts.wood = 18;
+    game.inv.counts.stone = 11;
+    game.inv.counts.berry = 4;
+    game.inv.counts.kindling = 6;
+    game.inv.counts.campfireKit = 1;
+    game.inv.counts.towerKit = 1;
+    game.inv.counts.hutKit = 1;
     game.inv.counts.axe = 1;
+    game.inv.sel = 0;
 
-    game.goalState = [true, true, false, false, false, false, false];
+    game.goalState = [true, true, false, false, true, false, false];
+    game.decor = {
+      drifts: [
+        { x: 1372, y: 700, r: 110 },
+        { x: 980, y: 1160, r: 90 },
+      ],
+      prints: tracks(1760, 1090, 1400, 980, 9),
+    };
     game.state = "playing";
-    snapCamera(game, p.x, p.y);
-    game.panels.show("craft");
+    snapCamera(game, p.x + 30, p.y - 10);
+
+    // wall ghost one pace in front of the character, snapped onto clear snow
+    game.build.index = 1;
+    game.build.active = true;
+    const def = BUILD[1];
+    let gx = p.x + 140;
+    let gy = p.y + 80;
+    outer: for (let dy = -60; dy <= 100; dy += 20) {
+      for (let dx = 80; dx <= 200; dx += 20) {
+        if (game.build.canPlace(def, p.x + dx, p.y + dy)) {
+          gx = p.x + dx;
+          gy = p.y + dy;
+          break outer;
+        }
+      }
+    }
+    game.input.mouse.x = gx - game.camX;
+    game.input.mouse.y = gy - game.camY;
+    game.build.update();
     return;
   }
 
@@ -261,13 +322,13 @@ export function applyShot(game, mode) {
     p.stamina = 55;
 
     place(game, "campfire", 1318, 946);
-    place(game, "hut", 1420, 1010);
-    place(game, "wall", 1200, 972);
-    place(game, "wall", 1264, 998);
+    place(game, "hut", 1332, 1078);
+    place(game, "wall", 1178, 1010);
+    place(game, "wall", 1264, 1046);
 
     game.phase = "day";
     game.phaseT = 8;
-    game.night = 6;
+    game.night = 5;
     game.stats.nights = 5;
     game.stats.gathered = 312;
     game.stats.built = 12;
@@ -296,7 +357,7 @@ export function applyShot(game, mode) {
     };
 
     game.state = "result";
-    snapCamera(game, p.x, p.y);
+    snapCamera(game, p.x, p.y - 190);
     game.screens.show("result", { nights: 5 });
     return;
   }

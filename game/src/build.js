@@ -68,6 +68,9 @@ export class BuildSystem {
 
   place() {
     if (!this.active) return false;
+    // Re-read the cursor: the click that lands here arrives before the next frame's
+    // update(), so the ghost from last frame can be a frame behind the actual click.
+    this.update();
     const def = this.def;
     const { x, y } = this.ghost;
     if (!this.canPlace(def, x, y)) {

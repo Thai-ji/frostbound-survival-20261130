@@ -182,7 +182,11 @@ export class Wolf {
 
 export function spawnNightWolves(game, night) {
   const rng = game.rng;
-  const count = WOLF.nightCounts[Math.min(night - 1, WOLF.nightCounts.length - 1)];
+  const want = WOLF.nightCounts[Math.min(night - 1, WOLF.nightCounts.length - 1)];
+  // The day's wanderers turn on the player at dusk too, so they count toward the night's
+  // pack: the night is as hard as the night list says, not the list plus whatever is alive.
+  const already = game.wolves.filter((w) => w.alive && !w.flee).length;
+  const count = Math.max(0, want - already);
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + rng.f(-0.35, 0.35);
     const r = rng.f(540, 800);

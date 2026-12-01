@@ -1,4 +1,4 @@
-import { OBJECTIVES, HOTBAR, PACK, ITEMS, VIEW } from "./config.js";
+import { OBJECTIVES, HOTBAR, PACK, ITEMS, VIEW, BUILD } from "./config.js";
 import { icon } from "./render/icons.js";
 
 const VITALS = [
@@ -7,6 +7,9 @@ const VITALS = [
   { k: "warmth", label: "WARMTH" },
   { k: "stamina", label: "STAMINA" },
 ];
+
+const SHORTCOST = { wood: "wood", stone: "stone", kindling: "kind", campfireKit: "kit", hutKit: "kit", towerKit: "kit" };
+const costTxt = (c) => Object.entries(c).map(([k, v]) => `${SHORTCOST[k] || k} ${v}`).join(" ");
 
 export class HUD {
   constructor(game) {
@@ -85,6 +88,11 @@ export class HUD {
 
       <div id="toast"></div>
       <div id="crosshair"></div>
+      <div id="buildbar">
+        ${BUILD.map(
+          (b, i) => `<div class="bb" data-b="${i}">${icon(b.id)}<span class="nm">${b.name.toUpperCase()}</span><span class="cs">${costTxt(b.cost)}</span></div>`
+        ).join("")}
+      </div>
     `;
 
     this.ring = this.root.querySelector("#ring");
@@ -117,6 +125,8 @@ export class HUD {
     for (const o of OBJECTIVES) {
       this.objEls[o.id] = this.root.querySelector(`.obj[data-id="${o.id}"]`);
     }
+    this.buildbar = this.root.querySelector("#buildbar");
+    this.bbEls = BUILD.map((b, i) => this.buildbar.querySelector(`.bb[data-b="${i}"]`));
   }
 
   toast(msg, ms = 2200) {
@@ -217,6 +227,17 @@ export class HUD {
     if (this.radarT > 0.05) {
       this.radarT = 0;
       this.drawRadar();
+    }
+
+    // build bar replaces the hotbar while a blueprint is out
+    const placing = g.build.active;
+    this.buildbar.classList.toggle("on", placing);
+    document.getElementById("stage").classList.toggle("build-mode", placing);
+    if (placing) {
+      for (let i = 0; i < this.bbEls.length; i++) {
+        this.bbEls[i].classList.toggle("sel", g.build.index === i);
+        this.bbEls[i].classList.toggle("no", !g.inv.can(BUILD[i].cost));
+      }
     }
 
     // crosshair follows the pointer

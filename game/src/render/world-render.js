@@ -163,13 +163,14 @@ function drawRock(ctx, n, t) {
   ctx.restore();
 }
 
-function drawBerry(ctx, n, t) {
+function drawBerry(ctx, n, t, dim = 0) {
   const s = n.scale;
   ctx.save();
   ctx.translate(n.x, n.y);
   groundShadow(ctx, 22 * s, 0.2);
   const sway = Math.sin(t * 1.1 + n.sway) * 1.4;
   ctx.translate(sway, 0);
+  ctx.globalAlpha = 1 - dim;
 
   ctx.strokeStyle = "#3f4a3c";
   ctx.lineWidth = 2.2;
@@ -266,16 +267,16 @@ function drawCampfire(ctx, b, t) {
   const h = 42 * fl;
   ctx.globalCompositeOperation = "lighter";
   const g = ctx.createRadialGradient(0, -14, 2, 0, -14, h);
-  g.addColorStop(0, "rgba(255,250,220,0.95)");
-  g.addColorStop(0.3, "rgba(255,190,90,0.8)");
-  g.addColorStop(0.65, "rgba(255,110,40,0.35)");
-  g.addColorStop(1, "rgba(255,80,20,0)");
+  g.addColorStop(0, "rgba(255,224,152,0.9)");
+  g.addColorStop(0.3, "rgba(255,150,62,0.85)");
+  g.addColorStop(0.65, "rgba(255,96,36,0.35)");
+  g.addColorStop(1, "rgba(255,70,18,0)");
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.ellipse(0, -16, h * 0.44, h * 0.8, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "rgba(255,236,180,0.95)";
+  ctx.fillStyle = "rgba(255,214,140,0.95)";
   ctx.beginPath();
   ctx.moveTo(-7, -8);
   ctx.quadraticCurveTo(-9, -26, 0, -40 * fl);
@@ -283,7 +284,7 @@ function drawCampfire(ctx, b, t) {
   ctx.quadraticCurveTo(0, -2, -7, -8);
   ctx.fill();
 
-  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.fillStyle = "rgba(255,242,200,0.9)";
   ctx.beginPath();
   ctx.moveTo(-3, -10);
   ctx.quadraticCurveTo(-3.6, -22, 0, -30 * fl);
@@ -478,7 +479,7 @@ export function drawBuilding(ctx, b, t) {
   }
 }
 
-export function drawResource(ctx, n, t) {
+export function drawResource(ctx, n, t, dim = 0) {
   if (!n.alive) {
     if (n.type === "tree") drawStump(ctx, n);
     return;
@@ -486,7 +487,7 @@ export function drawResource(ctx, n, t) {
   switch (n.type) {
     case "tree": return drawTree(ctx, n, t);
     case "rock": return drawRock(ctx, n, t);
-    case "berry": return drawBerry(ctx, n, t);
+    case "berry": return drawBerry(ctx, n, t, dim);
     case "branch": return drawBranch(ctx, n, t);
   }
 }
@@ -529,6 +530,9 @@ export function drawDecor(ctx, game) {
 // ---------------------------------------------------------------- scene sort
 export function drawScene(ctx, game, camX, camY, t) {
   drawDecor(ctx, game);
+  // berries are the only saturated warm colour out here; at night they would read
+  // as a field of red specks and pull the eye off the fire, so they sink into the dark
+  const dim = game.light ? Math.min(0.62, game.light.darkness * 0.85) : 0;
   const items = [];
   for (const n of game.world.resources) {
     if (n.alive || n.type === "tree") items.push({ y: n.y, k: 0, o: n });
@@ -539,7 +543,7 @@ export function drawScene(ctx, game, camX, camY, t) {
   items.sort((a, b) => a.y - b.y);
 
   for (const it of items) {
-    if (it.k === 0) drawResource(ctx, it.o, t);
+    if (it.k === 0) drawResource(ctx, it.o, t, dim);
     else if (it.k === 1) drawBuilding(ctx, it.o, t);
     else if (it.k === 2) {
       drawPlayer(ctx, it.o, t, { tool: game.playerTool() });
@@ -563,18 +567,38 @@ export function drawNight(ctx, game) {
     const sy = L.y - game.camY;
     if (sx < -L.r || sy < -L.r || sx > VIEW.w + L.r || sy > VIEW.h + L.r) continue;
     const strong = L.kind === "campfire" || L.kind === "hut" || L.kind === "torch";
+    // the light hole stops short of fully clearing the core: the warm additive glow on top
+    // then has headroom to tint it amber instead of clipping back to white snow
     const g = d.createRadialGradient(sx, sy, 0, sx, sy, L.r);
-    g.addColorStop(0, `rgba(0,0,0,${strong ? 0.84 : 0.5})`);
-    g.addColorStop(0.42, `rgba(0,0,0,${strong ? 0.6 : 0.3})`);
-    g.addColorStop(0.72, `rgba(0,0,0,${strong ? 0.26 : 0.12})`);
+    g.addColorStop(0, `rgba(0,0,0,${strong ? 0.6 : 0.44})`);
+    g.addColorStop(0.28, `rgba(0,0,0,${strong ? 0.58 : 0.28})`);
+    g.addColorStop(0.52, `rgba(0,0,0,${strong ? 0.42 : 0.15})`);
+    g.addColorStop(0.76, `rgba(0,0,0,${strong ? 0.18 : 0.06})`);
     g.addColorStop(1, "rgba(0,0,0,0)");
     d.fillStyle = g;
     d.beginPath();
     d.arc(sx, sy, L.r, 0, Math.PI * 2);
     d.fill();
   }
+  const pat = d.createPattern(game.noiseCanvas, "repeat");
+  if (pat) {
+    d.globalAlpha = 0.055;
+    d.fillStyle = pat;
+    d.fillRect(0, 0, VIEW.w, VIEW.h);
+    d.globalAlpha = 1;
+  }
   d.globalCompositeOperation = "source-over";
   ctx.drawImage(game.darkCanvas, 0, 0);
+
+  // golden hour: the last of the sun lies warm across the snow before the dark takes it
+  if (game.light.dusk > 0.01) {
+    const dg = ctx.createLinearGradient(0, 0, 0, VIEW.h);
+    dg.addColorStop(0, `rgba(255,166,86,${(game.light.dusk * 0.5).toFixed(3)})`);
+    dg.addColorStop(0.55, `rgba(255,128,58,${(game.light.dusk * 0.34).toFixed(3)})`);
+    dg.addColorStop(1, "rgba(255,96,40,0)");
+    ctx.fillStyle = dg;
+    ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+  }
 
   // warm additive glow around fire
   ctx.save();
@@ -584,17 +608,25 @@ export function drawNight(ctx, game) {
     const sx = L.x - game.camX;
     const sy = L.y - game.camY;
     const flick = 1 + Math.sin(t2(L) * 6) * 0.05;
-    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, L.r * 0.85 * flick);
-    g.addColorStop(0, "rgba(255,178,98,0.26)");
-    g.addColorStop(0.35, "rgba(255,150,70,0.15)");
-    g.addColorStop(0.7, "rgba(255,120,50,0.07)");
-    g.addColorStop(1, "rgba(255,110,40,0)");
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, L.r * 0.95 * flick);
+    g.addColorStop(0, "rgba(255,146,42,0.62)");
+    g.addColorStop(0.26, "rgba(255,120,38,0.36)");
+    g.addColorStop(0.55, "rgba(255,102,32,0.15)");
+    g.addColorStop(1, "rgba(255,94,28,0)");
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(sx, sy, L.r * 0.85 * flick, 0, Math.PI * 2);
+    ctx.arc(sx, sy, L.r * 0.95 * flick, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
+
+  // keep the frame edges in the dark: the light pool should be the only bright place
+  const vg = ctx.createRadialGradient(VIEW.w / 2, VIEW.h / 2, VIEW.h * 0.3, VIEW.w / 2, VIEW.h / 2, VIEW.w * 0.74);
+  vg.addColorStop(0, "rgba(2,6,12,0)");
+  vg.addColorStop(0.72, "rgba(2,6,12,0.22)");
+  vg.addColorStop(1, "rgba(2,6,12,0.46)");
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, VIEW.w, VIEW.h);
 }
 
 function t2(L) {

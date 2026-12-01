@@ -115,6 +115,24 @@
     transform:translateY(-3px);background:rgba(143,214,255,.14)}
   .hslot.owned .k{color:var(--ice)}
 
+  /* ---------- build bar (shown while a blueprint is being placed) ---------- */
+  #buildbar{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);
+    display:flex;gap:6px;padding:7px;border-radius:16px;opacity:0;pointer-events:none;
+    transition:opacity .16s ease;background:linear-gradient(180deg,rgba(14,30,50,.88),rgba(5,13,25,.8));
+    border:1px solid var(--line);box-shadow:0 10px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);
+    backdrop-filter:blur(7px)}
+  #buildbar.on{opacity:1}
+  .bb{width:104px;height:46px;border-radius:11px;background:rgba(255,255,255,.04);
+    border:1px solid rgba(143,214,255,.12);position:relative;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px;transition:box-shadow .12s ease}
+  .bb svg{width:17px;height:17px}
+  .bb .nm{font-size:8.5px;letter-spacing:.03em;color:#dcecff;font-weight:700}
+  .bb .cs{font-size:8px;color:#8fb4d4;font-variant-numeric:tabular-nums}
+  .bb.sel{border-color:var(--ice);box-shadow:0 0 0 1px rgba(143,214,255,.5),0 0 18px rgba(143,214,255,.26);
+    background:rgba(143,214,255,.13)}
+  .bb.no{opacity:.42}
+  #stage.build-mode .hotbar{display:none}
+
   /* ---------- threat ---------- */
   .threat{width:186px;padding:10px 12px 11px;display:flex;flex-direction:column;align-items:center}
   .radar{width:140px;height:140px;display:block;border-radius:50%;

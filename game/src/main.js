@@ -29,6 +29,18 @@ class Game {
     this.darkCanvas.height = VIEW.h;
     this.darkCtx = this.darkCanvas.getContext("2d");
 
+    // fine grain drawn into the night overlay: smooth dark gradients band badly
+    this.noiseCanvas = document.createElement("canvas");
+    this.noiseCanvas.width = 160;
+    this.noiseCanvas.height = 160;
+    const nc = this.noiseCanvas.getContext("2d");
+    const ni = nc.createImageData(160, 160);
+    for (let i = 0; i < ni.data.length; i += 4) {
+      ni.data[i] = ni.data[i + 1] = ni.data[i + 2] = 196;
+      ni.data[i + 3] = (Math.random() * 255) | 0;
+    }
+    nc.putImageData(ni, 0, 0);
+
     const params = new URLSearchParams(location.search);
     this.seed = parseInt(params.get("seed") || "7", 10) || 7;
     this.shot = params.get("shot");
@@ -306,9 +318,10 @@ class Game {
   updateLight() {
     const t = clamp(this.phaseT / (this.phase === "day" ? this.dayLen : this.nightLen), 0, 1);
     let darkness = 0;
-    if (this.phase === "night") darkness = 0.60 + Math.sin(t * Math.PI) * 0.18;
+    if (this.phase === "night") darkness = 0.74 + Math.sin(t * Math.PI) * 0.1;
     else darkness = t > 0.78 ? ((t - 0.78) / 0.22) * 0.5 : 0;
     this.light.darkness = darkness;
+    this.light.dusk = this.phase === "day" ? Math.max(0, (t - 0.72) / 0.28) * 0.5 : 0;
 
     const lights = [];
     lights.push({ x: this.player.x, y: this.player.y - 26, r: 128, kind: "player", t: this.time });
@@ -348,7 +361,7 @@ class Game {
     if (this.shot === "day") {
       const t = this.time;
       this.player.walk += dt * 9;
-      this.player.swing = 0.42 + 0.5 * Math.sin(t * 6.5);
+      this.player.swing = 0.98;
       let near = null;
       let nd = 1e9;
       for (const n of this.world.resources) {
@@ -364,8 +377,8 @@ class Game {
         this.dayChip = (this.dayChip || 0) + dt;
         if (this.dayChip > 0.5) {
           this.dayChip = 0;
-          this.effects.spark(near.x - 4, near.y - 28, 6, "#c8a274");
-          this.effects.float(near.x + 12, near.y - 62, "+1 WOOD", "#e8f4ff", 13);
+          this.effects.spark(near.x - 8, near.y - 34, 6, "#c8a274");
+          this.effects.float(near.x + 38, near.y - 126, "+1 WOOD", "#e8f4ff", 13);
         }
       }
     }
@@ -381,7 +394,7 @@ class Game {
     const def = gh.def;
     if (!def) return;
     ctx.save();
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = 0.8;
     ctx.fillStyle = gh.valid ? "rgba(95,214,160,0.22)" : "rgba(224,82,82,0.22)";
     ctx.beginPath();
     ctx.ellipse(gh.x, gh.y, def.w / 2 + 10, def.h / 2 + 8, 0, 0, Math.PI * 2);
@@ -393,7 +406,7 @@ class Game {
     ctx.ellipse(gh.x, gh.y, def.w / 2 + 10, def.h / 2 + 8, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.globalAlpha = 0.62;
+    ctx.globalAlpha = 0.5;
     drawBuilding(ctx, { def, x: gh.x, y: gh.y, hp: 1, maxHp: 1, t: this.time, alive: true }, this.time);
     ctx.restore();
 
