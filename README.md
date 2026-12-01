@@ -1,8 +1,8 @@
 # FROSTBOUND — Survive the Long Night
 
-[![Make the best survival game](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/bounty/best-survival-game-20261130-2200)
-[![Rank on the board](https://make.fun/badge/best-survival-game-20261130-2200/Thai-ji/frostbound-survival-20261130/rank.svg)](https://make.fun/bounty/best-survival-game-20261130-2200)
-[![Prize](https://make.fun/reward.svg)](https://make.fun/bounty/best-survival-game-20261130-2200)
+[![make.fun · best-survival-game-20261130-2200](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![rank](https://make.fun/badge/best-survival-game-20261130-2200/Thai-ji/frostbound-survival-20261130/rank.svg)](https://make.fun/bounty/best-survival-game-20261130-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![reward](https://make.fun/badge/best-survival-game-20261130-2200/Thai-ji/frostbound-survival-20261130/reward.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
 
 A top-down survival game about holding one small circle of light through five
 nights on a frozen waste. Carve the dark back a little each day, eat, mend the
